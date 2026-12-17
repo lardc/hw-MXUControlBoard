@@ -40,6 +40,7 @@ bool CONTROL_DispatchAction(Int16U ActionID, pInt16U pUserError);
 void CONTROL_UpdateWatchDog();
 void CONTROL_ResetToDefaultState();
 void CONTROL_SafetyCheck();
+void CONTROL_PressureCheck();
 void CONTROL_InitStoragePointers();
 void CONTROL_SaveLastRequest(Int16U ActionID);
 
@@ -79,6 +80,7 @@ void CONTROL_Idle()
 	}
 
 	CONTROL_SafetyCheck();
+	CONTROL_PressureCheck();
 
 	SELFTEST_Process();
 	COMM_Process();
@@ -313,6 +315,25 @@ void CONTROL_SafetyCheck()
 }
 //-----------------------------------------------
 
+void CONTROL_PressureCheck()
+{
+	static Int64U CheckDelay = 0;
+
+	if(DataTable[REG_PMXU_EMULATED] || CONTROL_State == DS_None || CONTROL_State == DS_Fault)
+		return;
+
+	if(CONTROL_TimeCounter - CheckDelay >= PMXU_PRESSURE_DELAY_CHECK)
+	{
+		CheckDelay = CONTROL_TimeCounter;
+
+		Int16U FaultReason = 0;
+		PMXU_ReadRegister(REG_PMXU_FAULT_REASON, &FaultReason);
+		if(FaultReason == DF_PMXU_LOW_PRESSURE)
+			CONTROL_SwitchToFault(DF_PMXU);
+	}
+}
+//-----------------------------------------------
+
 void CONTROL_SafetyIrqTick()
 {
 	static bool PrevSafetyTrig = false;
@@ -371,7 +392,7 @@ void CONTROL_HandleFrontPanelLamp(CommutationState Commutation)
 	bool Forced = false;
 	static CommutationState LastCommutation = 0;
 
-	if(LastCommutation != Commutation)
+	if(LastCommutation != Commutation || CONTROL_State == DS_SafetyTrig)
 	{
 		LastCommutation = Commutation;
 		Forced = true;
@@ -391,26 +412,23 @@ void CONTROL_HandleFrontPanelLamp(CommutationState Commutation)
 			LL_SetStateFPLed(true);
 		else
 		{
-			if(CONTROL_State != DS_SafetyTrig)
+			if(CONTROL_State == DS_None && FPLampCounter)
 			{
-				if(CONTROL_State == DS_None && FPLampCounter)
-				{
-					LL_SetStateFPLed(false);
-					FPLampCounter = 0;
-				}
+				LL_SetStateFPLed(false);
+				FPLampCounter = 0;
+			}
 
-				if(CONTROL_State != DS_None)
+			if(CONTROL_State != DS_None)
+			{
+				if(Forced)
 				{
-					if(Forced)
-					{
-						LL_SetStateFPLed(true);
-						FPLampCounter = CONTROL_TimeCounter + TIME_FP_LED_ON_STATE;
-					}
-					else
-					{
-						if(CONTROL_TimeCounter >= FPLampCounter)
-							LL_SetStateFPLed(false);
-					}
+					LL_SetStateFPLed(true);
+					FPLampCounter = CONTROL_TimeCounter + TIME_FP_LED_ON_STATE;
+				}
+				else
+				{
+					if(CONTROL_TimeCounter >= FPLampCounter)
+						LL_SetStateFPLed(false);
 				}
 			}
 		}
