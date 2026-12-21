@@ -245,6 +245,19 @@ bool CONTROL_DispatchAction(Int16U ActionID, pInt16U pUserError)
 			else if(CONTROL_State != DS_Enabled)
 				*pUserError = ERR_OPERATION_BLOCKED;
 			break;
+		case ACT_COMM_DIAG_COUPLE_L:
+		case ACT_COMM_DIAG_COUPLE_C:
+		case ACT_COMM_DIAG_COUPLE_H:
+			if(CONTROL_State == DS_Fault)
+				*pUserError = ERR_OPERATION_BLOCKED;
+			else if(CONTROL_State != DS_Enabled && CONTROL_State != DS_SafetyActive)
+				*pUserError = ERR_DEVICE_NOT_READY;
+			else
+			{
+				CONTROL_ResetOutputRegisters();
+				COMM_ProcessState = DPS_Start;
+			}
+			break;
 
 		case ACT_COMM_IGES_POS_PULSE:
 		case ACT_COMM_IGES_NEG_PULSE:
