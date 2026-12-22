@@ -255,6 +255,7 @@ bool CONTROL_DispatchAction(Int16U ActionID, pInt16U pUserError)
 			else
 			{
 				CONTROL_ResetOutputRegisters();
+				CONTROL_SaveLastRequest(ActionID);
 				COMM_ProcessState = DPS_Start;
 			}
 			break;

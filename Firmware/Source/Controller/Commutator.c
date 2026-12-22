@@ -476,6 +476,7 @@ void COMM_Commutate(Int16U ActionID)
 			COMM_ComposeDisconnectPE();
 			ZcRD_OutputValuesCompose(SV_POT_POS_TO_PMXU_POS, TRUE);
 			ZcRD_OutputValuesCompose(SV_POT_NEG_TO_PMXU_NEG, TRUE);
+			ZcRD_RegisterFlushWrite();
 			break;
 	}
 }
