@@ -40,6 +40,7 @@ bool CONTROL_DispatchAction(Int16U ActionID, pInt16U pUserError);
 void CONTROL_UpdateWatchDog();
 void CONTROL_ResetToDefaultState();
 void CONTROL_SafetyCheck();
+void CONTROL_PressureCheck();
 void CONTROL_InitStoragePointers();
 void CONTROL_SaveLastRequest(Int16U ActionID);
 
@@ -79,6 +80,7 @@ void CONTROL_Idle()
 	}
 
 	CONTROL_SafetyCheck();
+	CONTROL_PressureCheck();
 
 	SELFTEST_Process();
 	COMM_Process();
@@ -243,6 +245,20 @@ bool CONTROL_DispatchAction(Int16U ActionID, pInt16U pUserError)
 			else if(CONTROL_State != DS_Enabled)
 				*pUserError = ERR_OPERATION_BLOCKED;
 			break;
+		case ACT_COMM_DIAG_COUPLE_L:
+		case ACT_COMM_DIAG_COUPLE_C:
+		case ACT_COMM_DIAG_COUPLE_H:
+			if(CONTROL_State == DS_Fault)
+				*pUserError = ERR_OPERATION_BLOCKED;
+			else if(CONTROL_State != DS_Enabled && CONTROL_State != DS_SafetyActive)
+				*pUserError = ERR_DEVICE_NOT_READY;
+			else
+			{
+				CONTROL_ResetOutputRegisters();
+				CONTROL_SaveLastRequest(ActionID);
+				COMM_ProcessState = DPS_Start;
+			}
+			break;
 
 		case ACT_COMM_IGES_POS_PULSE:
 		case ACT_COMM_IGES_NEG_PULSE:
@@ -309,6 +325,25 @@ void CONTROL_SafetyCheck()
 			if(CONTROL_State == DS_SafetyActive)
 				CONTROL_SetDeviceState(DS_SafetyTrig);
 		}
+	}
+}
+//-----------------------------------------------
+
+void CONTROL_PressureCheck()
+{
+	static Int64U CheckDelay = 0;
+	Int16U FaultReason = 0;
+
+	if(DataTable[REG_PMXU_EMULATED] || CONTROL_State == DS_None || CONTROL_State == DS_Fault)
+		return;
+
+	if(CONTROL_TimeCounter - CheckDelay >= PMXU_PRESSURE_DELAY_CHECK)
+	{
+		CheckDelay = CONTROL_TimeCounter;
+
+		PMXU_ReadRegister(REG_PMXU_FAULT_REASON, &FaultReason);
+		if(FaultReason == DF_PMXU_LOW_PRESSURE)
+			CONTROL_SwitchToFault(DF_PMXU);
 	}
 }
 //-----------------------------------------------
@@ -387,30 +422,27 @@ void CONTROL_HandleFrontPanelLamp(CommutationState Commutation)
 	}
 	else
 	{
-		if(CONTROL_State == DS_InSelfTest)
+		if(CONTROL_State == DS_InSelfTest || CONTROL_State == DS_SafetyTrig)
 			LL_SetStateFPLed(true);
 		else
 		{
-			if(CONTROL_State != DS_SafetyTrig)
+			if(CONTROL_State == DS_None && FPLampCounter)
 			{
-				if(CONTROL_State == DS_None && FPLampCounter)
-				{
-					LL_SetStateFPLed(false);
-					FPLampCounter = 0;
-				}
+				LL_SetStateFPLed(false);
+				FPLampCounter = 0;
+			}
 
-				if(CONTROL_State != DS_None)
+			if(CONTROL_State != DS_None)
+			{
+				if(Forced)
 				{
-					if(Forced)
-					{
-						LL_SetStateFPLed(true);
-						FPLampCounter = CONTROL_TimeCounter + TIME_FP_LED_ON_STATE;
-					}
-					else
-					{
-						if(CONTROL_TimeCounter >= FPLampCounter)
-							LL_SetStateFPLed(false);
-					}
+					LL_SetStateFPLed(true);
+					FPLampCounter = CONTROL_TimeCounter + TIME_FP_LED_ON_STATE;
+				}
+				else
+				{
+					if(CONTROL_TimeCounter >= FPLampCounter)
+						LL_SetStateFPLed(false);
 				}
 			}
 		}

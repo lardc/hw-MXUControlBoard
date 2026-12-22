@@ -111,6 +111,15 @@ void COMM_Process()
 					case ACT_COMM_ICES_OR_IRRM:
 						PMXU_Command = ACT_PMXU_COMM_ICES_OR_IRRM;
 						break;
+					case ACT_COMM_DIAG_COUPLE_L:
+						PMXU_Command = ACT_PMXU_COMM_DIAG_COUPLE_L;
+						break;
+					case ACT_COMM_DIAG_COUPLE_C:
+						PMXU_Command = ACT_PMXU_COMM_DIAG_COUPLE_C;
+						break;
+					case ACT_COMM_DIAG_COUPLE_H:
+						PMXU_Command = ACT_PMXU_COMM_DIAG_COUPLE_H;
+						break;
 					default:
 						PMXU_Command = ACT_PMXU_COMM_NO_PE;
 						break;
@@ -457,6 +466,16 @@ void COMM_Commutate(Int16U ActionID)
 			ZcRD_OutputValuesCompose(GT_GPOT_TO_GT_G_T2, TRUE);
 			ZcRD_OutputValuesCompose(GT_GEPOT_TO_GT_GE_T1, TRUE);
 
+			ZcRD_RegisterFlushWrite();
+			break;
+
+		case ACT_COMM_DIAG_COUPLE_L:
+		case ACT_COMM_DIAG_COUPLE_C:
+		case ACT_COMM_DIAG_COUPLE_H:
+			ZcRD_OutputValuesReset();
+			COMM_ComposeDisconnectPE();
+			ZcRD_OutputValuesCompose(SV_POT_POS_TO_PMXU_POS, TRUE);
+			ZcRD_OutputValuesCompose(SV_POT_NEG_TO_PMXU_NEG, TRUE);
 			ZcRD_RegisterFlushWrite();
 			break;
 	}
