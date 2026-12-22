@@ -33,6 +33,10 @@
 
 #define ACT_SELFT_TEST							120	// Запуск режима самотестирования
 
+#define ACT_COMM_DIAG_COUPLE_L					130	// Коммутация пары силовых контакторов PWR_L
+#define ACT_COMM_DIAG_COUPLE_C					131	// Коммутация пары силовых контакторов PWR_C
+#define ACT_COMM_DIAG_COUPLE_H					132	// Коммутация пары силовых контакторов PWR_H
+
 #define ACT_SAVE_TO_ROM							200	// Сохранение пользовательских данных во FLASH процессора
 #define ACT_RESTORE_FROM_ROM					201	// Восстановление данных из FLASH
 #define ACT_RESET_TO_DEFAULT					202	// Сброс DataTable в состояние по умолчанию
@@ -159,6 +163,10 @@
 #define ACT_PMXU_COMM_VF						113 // Режим измерения постоянного прямого напряжения диода чоппера и обратно-параллельного диода
 // 114 — зарезервирован: бывший ACT_PMXU_COMM_QG удалён (команда ACT_COMM_QG выведена из MXU303)
 #define ACT_PMXU_COMM_NO_PE						115 // Отключение всех реле
+//
+#define	ACT_PMXU_COMM_DIAG_COUPLE_L				130 // Коммутация пары силовых контакторов PWR_L
+#define ACT_PMXU_COMM_DIAG_COUPLE_C				131	// Коммутация пары силовых контакторов PWR_C
+#define ACT_PMXU_COMM_DIAG_COUPLE_H				132	// Коммутация пары силовых контакторов PWR_H
 //
 // PMXU registers
 //
