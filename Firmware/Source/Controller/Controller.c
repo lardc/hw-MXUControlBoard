@@ -332,6 +332,7 @@ void CONTROL_SafetyCheck()
 void CONTROL_PressureCheck()
 {
 	static Int64U CheckDelay = 0;
+	Int16U FaultReason = 0;
 
 	if(DataTable[REG_PMXU_EMULATED] || CONTROL_State == DS_None || CONTROL_State == DS_Fault)
 		return;
@@ -340,9 +341,8 @@ void CONTROL_PressureCheck()
 	{
 		CheckDelay = CONTROL_TimeCounter;
 
-		Int16U FaultReason = 0;
 		PMXU_ReadRegister(REG_PMXU_FAULT_REASON, &FaultReason);
-		if(FaultReason == 3) //для PMXU это DF_PMXU_LOW_PRESSURE
+		if(FaultReason == DF_PMXU_LOW_PRESSURE)
 			CONTROL_SwitchToFault(DF_PMXU);
 	}
 }
