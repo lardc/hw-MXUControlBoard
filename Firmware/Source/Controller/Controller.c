@@ -342,7 +342,7 @@ void CONTROL_PressureCheck()
 
 		Int16U FaultReason = 0;
 		PMXU_ReadRegister(REG_PMXU_FAULT_REASON, &FaultReason);
-		if(FaultReason == DF_PMXU_LOW_PRESSURE)
+		if(FaultReason == 3) //для PMXU это DF_PMXU_LOW_PRESSURE
 			CONTROL_SwitchToFault(DF_PMXU);
 	}
 }
@@ -406,7 +406,7 @@ void CONTROL_HandleFrontPanelLamp(CommutationState Commutation)
 	bool Forced = false;
 	static CommutationState LastCommutation = 0;
 
-	if(LastCommutation != Commutation || CONTROL_State == DS_SafetyTrig)
+	if(LastCommutation != Commutation)
 	{
 		LastCommutation = Commutation;
 		Forced = true;
@@ -422,7 +422,7 @@ void CONTROL_HandleFrontPanelLamp(CommutationState Commutation)
 	}
 	else
 	{
-		if(CONTROL_State == DS_InSelfTest)
+		if(CONTROL_State == DS_InSelfTest || CONTROL_State == DS_SafetyTrig)
 			LL_SetStateFPLed(true);
 		else
 		{
